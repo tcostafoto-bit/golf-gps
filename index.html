@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0E3B2A">
+<title>GPS de golfe</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--ink:#0B1410;--mute:#4B5A53;--bg:#F4F7F5;--card:#fff;--line:#D7DFDB;--green:#0F8A5F}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;min-height:100dvh}
+button{font:600 16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;min-height:46px;padding:0 14px}
+button:focus-visible{outline:3px solid #38BDF8;outline-offset:2px}
+button[disabled]{opacity:.35}
+header{display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) 12px 6px}
+header .t{flex:1;min-width:0;text-align:center}
+header b{display:block;font-size:20px;line-height:1.15}
+header span{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nums{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:2px 12px 0;text-align:center}
+#nums b{display:block;font-size:44px;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+#nums .big b{font-size:58px}
+#nums span{font-size:13px;color:var(--mute)}
+#nums>div{align-self:end}
+#nums span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tgtH{touch-action:none;cursor:grab}
+#sug{margin:4px 12px 6px;text-align:center;font-size:16px;line-height:1.3;height:42px;display:flex;align-items:center;justify-content:center}
+#sug p{margin:0}
+#map{flex:1;min-height:320px;position:relative;margin:0 10px;border-radius:18px;overflow:hidden;background:#2F5D43}
+#map svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+footer{padding:8px 12px max(10px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:var(--mute);min-height:64px}
+#start{margin:auto;max-width:440px;padding:24px;text-align:center}
+#start h1{font-size:24px;margin:0 0 10px}
+#start button{background:var(--green);border-color:var(--green);color:#fff;width:100%;min-height:54px;margin-top:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="start"><h1 id="sT">GPS de golfe</h1><p id="sP"></p><button id="go" type="button">Ligar o GPS</button><p style="font-size:13px;color:var(--mute)">A tua posição e os dados do campo ficam só neste telemóvel.</p></div>
+<header hidden><button id="prev" type="button" aria-label="Buraco anterior">‹</button><div class="t"><b id="hT"></b><span id="hS"></span></div><button id="next" type="button" aria-label="Buraco seguinte">›</button></header>
+<div id="nums" hidden aria-live="off"></div>
+<div id="sug" hidden></div>
+<div id="map" hidden></div>
+<footer hidden><span id="acc"></span><button id="clr" type="button" hidden>Tirar alvo</button></footer>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RAD=Math.PI/180, RT=6371000;
+const COL={b:'#FDE68A',a:'#7DD3FC',f:'#FFFFFF',o:'#FCA5A5',v:'#86EFAC',c:'#D1D5DB'}, PRI={b:0,a:0,o:1,f:1,v:3,c:4}, MK={alvo:'#FFFFFF',queda:'#4ADE80',evitar:'#FCA5A5'};
+let D=null, H=null, pos=null, tgt=null, wid=null, wl=null, lock=false;
+const load=()=>{ try{ return JSON.parse(localStorage.getItem('golfgps')||'null'); }catch(e){ return null; } };
+async function fromHash(){
+  const q=new URLSearchParams(location.hash.slice(1)), d=q.get('d'), n=+q.get('n')||0; let o=null;
+  if(d){ try{ const s=atob(d.replace(/-/g,'+').replace(/_/g,'/')), u=Uint8Array.from(s,c=>c.charCodeAt(0));
+    o=JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()); if(!o||!Array.isArray(o.h)||!o.h.length) o=null; }catch(e){ o=null; }
+    if(o){ try{ localStorage.setItem('golfgps',JSON.stringify(o)); }catch(e){} } }
+  if(location.hash) history.replaceState(null,'',location.pathname+location.search);
+  return {o:o||load(),n,bad:!!d&&!o};
+}
+/* projeção local em metros: saída em baixo, green em cima */
+function geom(h){
+  const g=h.g, cf=Math.cos(g[0]*RAD), loc=p=>[(p[1]-g[1])*RAD*RT*cf,(p[0]-g[0])*RAD*RT], t=loc(h.t), A=Math.atan2(-t[0],-t[1]), c=Math.cos(A), s=Math.sin(A);
+  return {P:p=>{ const q=loc(p); return [q[0]*c-q[1]*s,-(q[0]*s+q[1]*c)]; }, inv:q=>{ const x=q[0]*c-q[1]*s,y=-q[0]*s-q[1]*c; return [g[0]+y/(RAD*RT),g[1]+x/(RAD*RT*cf)]; }};
+}
+const hy=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const llD=(a,b)=>{ const cf=Math.cos((a[0]+b[0])/2*RAD); return Math.hypot((a[1]-b[1])*RAD*RT*cf,(a[0]-b[0])*RAD*RT); };
+function segD(p,h){ const G=geom(h), q=G.P(p), t=G.P(h.t), L=hy(t,[0,0])||1, k=Math.max(0,Math.min(1,((q[0]-t[0])*-t[0]+(q[1]-t[1])*-t[1])/(L*L))); return hy(q,[t[0]*(1-k),t[1]*(1-k)]); }
+function club(d){ const K=D.k||[]; if(!K.length) return ''; const top=K.reduce((a,c)=>c[1]>a[1]?c:a); if(d>top[1]+10) return `<b>${esc(top[0])}</b> (média ${top[1]} m) e ficas a ${Math.round(d-top[1])} m`;
+  const b=K.reduce((a,c)=>Math.abs(c[1]-d)<Math.abs(a[1]-d)?c:a); return d<b[1]*.82&&b[1]<130?`meia pancada de <b>${esc(b[0])}</b> (cheia: ${b[1]} m)`:`<b>${esc(b[0])}</b> (média ${b[1]} m)`; }
+const tile=(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+const tLL=(z,x,y)=>{ const m=2**z; return [Math.atan(Math.sinh(Math.PI*(1-2*y/m)))/RAD,x/m*360-180]; }, tXY=(z,p)=>{ const m=2**z; return [(p[1]+180)/360*m,(1-Math.asinh(Math.tan(p[0]*RAD))/Math.PI)/2*m]; };
+let box=null, imgs='';
+function frame(){
+  const G=geom(H), el=$('#map'), w=el.clientWidth||360, h=el.clientHeight||480, pts=[G.P(H.t),[0,0]].concat(H.r.map(r=>G.P([r[2],r[3]])),H.a.map(a=>G.P([a[1],a[2]])));
+  let x0=Math.min(...pts.map(p=>p[0]))-26,x1=Math.max(...pts.map(p=>p[0]))+26,y0=Math.min(...pts.map(p=>p[1]))-28,y1=Math.max(...pts.map(p=>p[1]))+20, W=x1-x0,HH=y1-y0;
+  if(W/HH<w/h){ const n=HH*w/h; x0-=(n-W)/2; W=n; } else { const n=W*h/w; y0-=(n-HH)/2; HH=n; }
+  box={x0,y0,W,H:HH,u:W/w,G,h}; const z=W/w>.95?17:18, C=[[x0,y0],[x0+W,y0],[x0,y0+HH],[x0+W,y0+HH]].map(q=>tXY(z,G.inv(q)));
+  const a=Math.floor(Math.min(...C.map(c=>c[0]))),b=Math.floor(Math.max(...C.map(c=>c[0]))),c=Math.floor(Math.min(...C.map(c=>c[1]))),d=Math.floor(Math.max(...C.map(c=>c[1]))); imgs='';
+  for(let x=a;x<=b;x++) for(let y=c;y<=d;y++){ const p=G.P(tLL(z,x,y)),q=G.P(tLL(z,x+1,y)),r=G.P(tLL(z,x,y+1)), mx=[p,q,r,[q[0]+r[0]-p[0],q[1]+r[1]-p[1]]];
+    if(Math.max(...mx.map(v=>v[0]))<x0||Math.min(...mx.map(v=>v[0]))>x0+W||Math.max(...mx.map(v=>v[1]))<y0||Math.min(...mx.map(v=>v[1]))>y0+HH) continue;
+    imgs+=`<image href="${tile(z,x,y)}" width="256.6" height="256.6" preserveAspectRatio="none" transform="matrix(${(q[0]-p[0])/256} ${(q[1]-p[1])/256} ${(r[0]-p[0])/256} ${(r[1]-p[1])/256} ${p[0]} ${p[1]})"/>`; }
+}
+function draw(){
+  if(!H||!box) return; const {x0,y0,W,H:HH,u,G}=box, f=v=>v.toFixed(1), far=pos&&llD(pos.ll,H.g)>1500, me=pos&&!far?G.P(pos.ll):null, o=me||G.P(H.t), dp=hy(o,[0,0]), B=[], hit=b=>B.some(k=>b[0]<k[2]&&b[2]>k[0]&&b[1]<k[3]&&b[3]>k[1]);
+  const txt=(x,y,t,a,s,c)=>`<text x="${f(x)}" y="${f(y)}" text-anchor="${a}" font-size="${f(s*u)}" font-weight="700" fill="${c}" stroke="rgba(0,0,0,.8)" stroke-width="${f(3*u)}" paint-order="stroke" stroke-linejoin="round">${esc(t)}</text>`;
+  let s=''; const lab=(q,side,d,sz,c)=>{ const w=String(d).length*sz*.6*u,h=sz*.8*u; for(const k of side<0?[-1,1]:[1,-1]){ const a=q[0]+k*8*u,b=k<0?[a-w,q[1]-h/2,a,q[1]+h/2]:[a,q[1]-h/2,a+w,q[1]+h/2]; if(b[0]<x0||b[2]>x0+W||hit(b)) continue; B.push(b); s+=txt(a,q[1]+h/2,d,k<0?'end':'start',sz,c); return; } };
+  const flag=G.P(H.b||H.g); B.push([flag[0]-7*u,flag[1]-18*u,flag[0]+13*u,flag[1]+5*u]);
+  H.a.forEach(a=>{ const q=G.P([a[1],a[2]]), c=MK[a[0]]||'#fff'; s+=`<circle cx="${f(q[0])}" cy="${f(q[1])}" r="${f(7*u)}" fill="rgba(0,0,0,.4)" stroke="${c}" stroke-width="${f(2.4*u)}"/>`; lab(q,1,Math.round(hy(o,q))+' m'+(a[3]?' · '+a[3].slice(0,18):''),16,c); });
+  H.r.map(r=>({r,q:G.P([r[2],r[3]])})).filter(x=>!me||(hy(x.q,[0,0])<dp-5&&hy(o,x.q)>5)).sort((a,b)=>PRI[a.r[0]]-PRI[b.r[0]]).forEach(({r,q})=>{ const big=PRI[r[0]]<3, c=COL[r[0]]||'#fff'; s+=`<circle class="ref" cx="${f(q[0])}" cy="${f(q[1])}" r="${f((big?4.4:3)*u)}" fill="${c}" stroke="rgba(0,0,0,.7)" stroke-width="${f(1.3*u)}"/>`; lab(q,r[1]==='E'?-1:1,Math.round(hy(o,q)),big?16:13,c); });
+  const t=G.P(H.t); s+=`<circle cx="${f(t[0])}" cy="${f(t[1])}" r="${f(6*u)}" fill="none" stroke="#fff" stroke-width="${f(2.2*u)}"/>`;
+  s+=`<path d="M${f(flag[0])} ${f(flag[1])}V${f(flag[1]-17*u)}L${f(flag[0]+11*u)} ${f(flag[1]-13*u)}L${f(flag[0])} ${f(flag[1]-9*u)}" fill="#fff" stroke="rgba(0,0,0,.7)" stroke-width="${f(1.4*u)}" stroke-linejoin="round"/>`;
+  if(tgt){ const q=G.P(tgt); s+=`<line x1="${f(o[0])}" y1="${f(o[1])}" x2="${f(q[0])}" y2="${f(q[1])}" stroke="#FDE047" stroke-width="${f(2*u)}" stroke-dasharray="${f(7*u)} ${f(5*u)}"/><circle id="tgt" cx="${f(q[0])}" cy="${f(q[1])}" r="${f(8*u)}" fill="rgba(0,0,0,.35)" stroke="#FDE047" stroke-width="${f(2.6*u)}"/>`+`<path d="M${f(q[0]-4*u)} ${f(q[1])}h${f(8*u)}M${f(q[0])} ${f(q[1]-4*u)}v${f(8*u)}" stroke="#FDE047" stroke-width="${f(1.6*u)}"/>`; }
+  if(me) s+=`<circle cx="${f(me[0])}" cy="${f(me[1])}" r="${f(Math.max(pos.acc,1))}" fill="rgba(56,189,248,.2)"/><circle id="me" cx="${f(me[0])}" cy="${f(me[1])}" r="${f(7*u)}" fill="#0EA5E9" stroke="#fff" stroke-width="${f(2.6*u)}"/>`;
+  let sv=$('#map svg'); const key=[H.n,f(x0),f(y0),f(W),f(HH)].join();
+  if(!sv||sv.dataset.k!==key){ $('#map').innerHTML=`<svg data-k="${key}" viewBox="${f(x0)} ${f(y0)} ${f(W)} ${f(HH)}" preserveAspectRatio="none" role="img" aria-label="Mapa do buraco ${H.n}">${imgs}<g class="ov"></g><circle class="tgtH" r="${f(26*u)}" fill="transparent" display="none"/></svg>`; sv=$('#map svg'); bind(sv); }
+  sv.querySelector('.ov').innerHTML=s+txt(x0+W-6*u,y0+HH-6*u,'Imagem: Esri, Maxar, Earthstar Geographics','end',8,'#fff');
+  const th=sv.querySelector('.tgtH'); if(tgt){ const q=G.P(tgt); th.setAttribute('cx',f(q[0])); th.setAttribute('cy',f(q[1])); th.removeAttribute('display'); } else th.setAttribute('display','none');
+  const cell=(l,d,big)=>`<div class="${big?'big':''}"><b>${Math.round(d)}</b><span>${esc(l)}</span></div>`, flagD=hy(o,flag);
+  $('#nums').innerHTML=tgt?cell('alvo',hy(o,G.P(tgt)),1)+cell('do alvo à bandeira',hy(G.P(tgt),flag))+cell(H.l||'bandeira',flagD):(H.e?cell('entrada',hy(o,G.P(H.e))):'')+cell(H.l||'bandeira',flagD,1)+(H.f?cell('fundo',hy(o,G.P(H.f))):'');
+  $('#sug').innerHTML='<p>'+club(tgt?hy(o,G.P(tgt)):flagD)+'</p>'; $('#clr').hidden=!tgt;
+  $('#acc').textContent=!pos?'A procurar a tua posição… distâncias da saída':far?'Estás longe deste buraco: distâncias da saída':'GPS ± '+Math.round(pos.acc)+' m';
+  $('#acc').style.color=pos&&!far&&pos.acc>12?'#B45309':'';
+  if(Math.abs($('#map').clientHeight-box.h)>2&&!draw.b){ draw.b=true; frame(); draw(); draw.b=false; }
+}
+/* tocar põe o alvo onde tocas; arrastar o alvo afina a posição sem o dedo o tapar */
+function bind(sv){
+  const at=e=>{ const m=sv.getScreenCTM(), q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()); return [q.x,q.y]; }, th=sv.querySelector('.tgtH'); let dr=null, moved=false;
+  sv.onclick=e=>{ if(moved){ moved=false; return; } tgt=box.G.inv(at(e)); draw(); };
+  th.addEventListener('pointerdown',e=>{ moved=false; const a=at(e), t=box.G.P(tgt); dr={d:[t[0]-a[0],t[1]-a[1]],x:e.clientX,y:e.clientY,on:false}; try{ th.setPointerCapture(e.pointerId); }catch(x){} });
+  th.addEventListener('pointermove',e=>{ if(!dr) return; if(!dr.on&&Math.hypot(e.clientX-dr.x,e.clientY-dr.y)<5) return; dr.on=moved=true; const a=at(e); tgt=box.G.inv([Math.max(box.x0,Math.min(box.x0+box.W,a[0]+dr.d[0])),Math.max(box.y0,Math.min(box.y0+box.H,a[1]+dr.d[1]))]); draw(); });
+  ['pointerup','pointercancel'].forEach(k=>th.addEventListener(k,()=>{ dr=null; setTimeout(()=>{ moved=false; },60); }));
+}
+function hole(n){ H=D.h.find(x=>x.n===n)||D.h[0]; H.r=H.r||[]; H.a=H.a||[]; tgt=null; $('#hT').textContent='Buraco '+H.n+' · par '+H.p; $('#hS').textContent=D.c+(D.t?' · '+D.t:'')+(H.m?' · '+H.m+' m':'');
+  $('#prev').disabled=!D.h.some(x=>x.n<H.n); $('#next').disabled=!D.h.some(x=>x.n>H.n); try{ localStorage.setItem('golfgps.n',H.n); }catch(e){} frame(); draw(); }
+const step=k=>{ lock=true; const L=D.h.map(x=>x.n).sort((a,b)=>a-b), i=L.indexOf(H.n)+k; if(L[i]) hole(L[i]); };
+async function awake(){ try{ wl=await navigator.wakeLock.request('screen'); }catch(e){} }
+function start(n){
+  ['header','#nums','#sug','#map','footer'].forEach(s=>{ $(s).hidden=false; }); $('#start').hidden=true; lock=!!n; let sv=0; try{ sv=+localStorage.getItem('golfgps.n')||0; }catch(e){} hole(n||sv||D.h[0].n); awake();
+  if(!navigator.geolocation){ $('#acc').textContent='Este telemóvel não dá a localização'; return; }
+  wid=navigator.geolocation.watchPosition(p=>{ const c=p.coords, first=!pos; if(pos&&c.accuracy>40&&Date.now()-pos.at<15000) return; pos={ll:[c.latitude,c.longitude],acc:c.accuracy||0,at:Date.now()};
+      if(first&&!lock){ const b=D.h.map(h=>({n:h.n,d:segD(pos.ll,h)})).sort((a,b)=>a.d-b.d)[0]; if(b.d<120&&b.n!==H.n){ hole(b.n); return; } } draw(); },
+    e=>{ $('#acc').textContent=e.code===1?'Sem autorização para a localização: permite-a nas definições do navegador':'Sem sinal de GPS: a tentar outra vez'; },{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&H) awake(); });
+addEventListener('resize',()=>{ if(H){ frame(); draw(); } });
+$('#prev').onclick=()=>step(-1); $('#next').onclick=()=>step(1); $('#clr').onclick=()=>{ tgt=null; draw(); };
+async function init(){
+  const r=await fromHash(); D=r.o; if(!D){ $('#go').hidden=true; $('#sP').textContent=r.bad?'Este link não chegou inteiro. Volta à Golf Stats e carrega outra vez em GPS.':'Abre esta página com o botão GPS da Golf Stats, para ela saber em que campo estás.'; return; }
+  $('#sT').textContent=D.c; $('#sP').textContent='Distâncias ao vivo à bandeira, aos alvos e às referências do campo.'; $('#go').onclick=()=>start(r.n);
+  if(H){ hole(r.n||H.n); return; }
+  try{ const p=await navigator.permissions.query({name:'geolocation'}); if(p.state==='granted') start(r.n); }catch(e){}
+}
+addEventListener('hashchange',()=>{ if(location.hash.length>2) init(); });
+init();
+if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
