@@ -36,11 +36,14 @@ header span{font-size:12px;line-height:1.25;opacity:.9;white-space:nowrap;overfl
 #nums span{display:block;font-size:12px;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #acc{margin:3px 0 0;font-size:12px;line-height:16px;height:16px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #acc.w{color:#FDE68A;opacity:1}
+#pl{display:flex;align-items:center;justify-content:center;gap:10px;height:34px;margin-top:4px;border-top:1px solid rgba(255,255,255,.22);font-size:13px;white-space:nowrap;overflow:hidden}
+#pl b{font-size:22px;line-height:1;color:#FDE047;font-variant-numeric:tabular-nums}
+#pl span{display:inline-flex;align-items:center;gap:4px}
+#pl svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #lay{position:fixed;right:10px;display:grid;gap:8px}
-#lay button{width:60px;height:54px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;line-height:1.1}
+#lay button{width:60px;height:var(--bh,54px);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;line-height:1.1}
 #lay svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #lay button[aria-pressed=true],#clubs button[aria-pressed=true]{background:rgba(255,255,255,.92);color:#0B1410;text-shadow:none}
-@media (max-height:640px){#lay{gap:5px}#lay button{height:42px;border-radius:14px;gap:0}#lay svg{width:18px;height:18px}}
 #bot{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:grid;gap:8px;pointer-events:none}
 #bot>*{pointer-events:auto}
 #sugR{display:flex;gap:8px;justify-content:center;align-items:center}
@@ -59,8 +62,8 @@ header span{font-size:12px;line-height:1.25;opacity:.9;white-space:nowrap;overfl
 <div id="start"><h1 id="sT">Mapa de golfe</h1><p id="sP"></p></div>
 <div id="map" hidden></div>
 <div id="top" hidden><header><button id="prev" type="button" class="gl" aria-label="Buraco anterior">‹</button><div class="t gl"><b id="hT"></b><span id="hS"></span></div><button id="next" type="button" class="gl" aria-label="Buraco seguinte">›</button></header>
-<div id="numC" class="gl"><div id="nums"></div><p id="acc" role="status"></p></div></div>
-<div id="lay" hidden role="group" aria-label="O que mostrar no mapa"><button type="button" class="gl" data-l="gps" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6"/><path d="M12 2.5V6M12 18v3.5M2.5 12H6M18 12h3.5"/></svg>GPS</button><button type="button" class="gl" data-l="taco" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3 9.5 17.5"/><path d="M9.5 17.5c-1 2.3-3.5 3-5.5 2.5 0-2.500 2.500-3.500 5.500-2.500z"/><circle cx="17.500" cy="19" r="1.700"/></svg>Taco</button><button type="button" class="gl" data-l="hist" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c1-9 6-13 9-13"/><path d="M13 7c3 2 5 6 6 11"/><circle cx="4" cy="20" r="1.300"/><circle cx="13" cy="7" r="1.300"/><circle cx="19.500" cy="19" r="1.300"/></svg>Pancadas</button><button type="button" class="gl" data-l="refs" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6.500-6 6.500-11a6.500 6.500 0 0 0-13 0c0 5 6.500 11 6.500 11z"/><circle cx="12" cy="10" r="2.300"/></svg>Refs</button><button type="button" class="gl" data-l="plan" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h4l3-6h3l3-7"/><circle cx="18.500" cy="5" r="1.800"/></svg>Plano</button><button type="button" class="gl" data-l="green" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17V4l7 3-7 3"/><ellipse cx="12" cy="18" rx="8.500" ry="3"/></svg>Green</button></div>
+<div id="numC" class="gl"><div id="nums"></div><p id="acc" role="status"></p><div id="pl" hidden></div></div></div>
+<div id="lay" hidden role="group" aria-label="O que mostrar no mapa"><button type="button" class="gl" data-l="gps" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6"/><path d="M12 2.5V6M12 18v3.5M2.5 12H6M18 12h3.5"/></svg>GPS</button><button type="button" class="gl" data-l="taco" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3 9.5 17.5"/><path d="M9.5 17.5c-1 2.3-3.5 3-5.5 2.5 0-2.500 2.500-3.500 5.500-2.500z"/><circle cx="17.500" cy="19" r="1.700"/></svg>Taco</button><button type="button" class="gl" data-l="pl" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h10a2.600 2.600 0 1 0-2.500-3.300M3 12h15.500a2.600 2.600 0 1 1-2.500 3.300"/><path d="M3 20.500l9-4"/></svg>Plays like</button><button type="button" class="gl" data-l="hist" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c1-9 6-13 9-13"/><path d="M13 7c3 2 5 6 6 11"/><circle cx="4" cy="20" r="1.300"/><circle cx="13" cy="7" r="1.300"/><circle cx="19.500" cy="19" r="1.300"/></svg>Pancadas</button><button type="button" class="gl" data-l="refs" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6.500-6 6.500-11a6.500 6.500 0 0 0-13 0c0 5 6.500 11 6.500 11z"/><circle cx="12" cy="10" r="2.300"/></svg>Refs</button><button type="button" class="gl" data-l="plan" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h4l3-6h3l3-7"/><circle cx="18.500" cy="5" r="1.800"/></svg>Plano</button><button type="button" class="gl" data-l="green" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17V4l7 3-7 3"/><ellipse cx="12" cy="18" rx="8.500" ry="3"/></svg>Green</button></div>
 <div id="bot" hidden><div id="sugR"><div id="sug" class="gl"></div><button id="clr" type="button" class="gl" hidden>Tirar alvo</button></div><div id="clubs" class="gl" hidden role="group" aria-label="Taco"></div></div>
 <script>
 'use strict';
@@ -68,7 +71,7 @@ const $=s=>document.querySelector(s), esc=t=>String(t==null?'':t).replace(/[&<>"
 const RAD=Math.PI/180, RT=6371000;
 const COL={b:'#FDE68A',a:'#7DD3FC',f:'#FFFFFF',o:'#FCA5A5',v:'#86EFAC',c:'#D1D5DB'}, PRI={b:0,a:0,o:1,f:1,v:3,c:4}, MK={alvo:'#FFFFFF',queda:'#4ADE80',evitar:'#FCA5A5'};
 let D=null, H=null, pos=null, tgt=null, wid=null, wl=null, lock=false, sel=null, selU=false, aim=null, green=false; /* sel: taco (selU: escolhido por ti); aim: ponto (lat/lon) para onde aponta */
-const S=Object.assign({gps:false,taco:false,hist:false,refs:true,plan:true},(()=>{ try{ return JSON.parse(localStorage.getItem('golfgps.s')||'{}'); }catch(e){ return {}; } })());
+const S=Object.assign({gps:false,taco:false,pl:false,hist:false,refs:true,plan:true},(()=>{ try{ return JSON.parse(localStorage.getItem('golfgps.s')||'{}'); }catch(e){ return {}; } })());
 const saveS=()=>{ try{ localStorage.setItem('golfgps.s',JSON.stringify(S)); }catch(e){} };
 const HC=['#F87171','#4ADE80','#FACC15','#FFFFFF'];
 const load=()=>{ try{ return JSON.parse(localStorage.getItem('golfgps')||'null'); }catch(e){ return null; } };
@@ -96,26 +99,61 @@ const tLL=(z,x,y)=>{ const m=2**z; return [Math.atan(Math.sinh(Math.PI*(1-2*y/m)
 const K1=1.51, K2=2.45, clubOf=c=>(D.k||[]).find(k=>k[0]===c&&k[2]>0)||null;
 function ell(o){
   const k=clubOf(sel); if(!k) return null; const a=box.G.P(aim||tgt||H.b||H.g), L=hy(a,o)||1, ax=(a[0]-o[0])/L, ay=(a[1]-o[1])/L, rx=-ay, ry=ax;
-  return {k,h:[o[0]+ax*k[1],o[1]+ay*k[1]],c:[o[0]+ax*k[1]+rx*k[4],o[1]+ay*k[1]+ry*k[4]],th:Math.atan2(ax,-ay)*180/Math.PI};
+  const M=carry(o,[ax,ay],k[1]); return {k,L:M,h:[o[0]+ax*M,o[1]+ay*M],c:[o[0]+ax*M+rx*k[4],o[1]+ay*M+ry*k[4]],th:Math.atan2(ax,-ay)*180/Math.PI};
 }
 const org=()=>pos&&llD(pos.ll,H.g)<=1500?box.G.P(pos.ll):box.G.P(H.t);
 /* guarda a direção num ponto longe, para se manter enquanto andas */
 function aimAt(q){ const o=org(), L=hy(q,o); if(L<8) return; const k=Math.max(1,400/L); aim=box.G.inv([o[0]+(q[0]-o[0])*k,o[1]+(q[1]-o[1])*k]); }
 const KS=()=>(D.k||[]).filter(k=>k[2]>0);
+/* ---- plays like: desnível (barómetro do relógio; sem ele, modelo do terreno) e vento da previsão ---- */
+let WX=null, wxT=0, EL={};
+const plOn=()=>S.pl&&!D.q;
+async function wx(){
+  if(Date.now()-wxT<6e5) return; wxT=Date.now();
+  try{ const g=H.g, j=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g[0].toFixed(2)}&longitude=${g[1].toFixed(2)}&current=wind_speed_10m,wind_direction_10m`)).json(), c=j.current; if(c&&c.wind_speed_10m!=null){ WX={v:c.wind_speed_10m,d:c.wind_direction_10m,at:Date.now()}; draw(); } }
+  catch(e){ wxT=Date.now()-54e4; } /* tenta outra vez daqui a 1 min */
+}
+const elK=()=>'golfgps.el.'+H.g.join()+H.t.join();
+function alt(){ /* pontos [x,y,metros acima do pino] em metros locais */
+  if((H.y||[]).length) return {est:false,L:H.y.map(a=>[...box.G.P([H.g[0]+a[0]/1e6,H.g[1]+a[1]/1e6]),a[2]])};
+  const k=elK(); if(EL[k]===undefined){ try{ EL[k]=JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ EL[k]=null; } if(!EL[k]) demGet(k); }
+  return EL[k]?{est:true,L:EL[k].map(a=>[...box.G.P([a[0],a[1]]),a[2]])}:null;
+}
+async function demGet(k){
+  const P=[...Array(9).keys()].map(i=>[H.t[0]+(H.g[0]-H.t[0])*i/8,H.t[1]+(H.g[1]-H.t[1])*i/8]);
+  try{ const j=await (await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${P.map(p=>p[0].toFixed(5))}&longitude=${P.map(p=>p[1].toFixed(5))}`)).json(), e=j.elevation; if(!e||e.length!==9) return; EL[k]=P.map((p,i)=>[p[0],p[1],Math.round((e[i]-e[8])*10)/10]); try{ localStorage.setItem(k,JSON.stringify(EL[k])); }catch(x){} draw(); }
+  catch(e){ setTimeout(()=>{ if(EL[k]===null) delete EL[k]; },6e4); }
+}
+/* altitude num ponto: média dos sítios medidos, com mais peso para os mais perto (o pino é 0) */
+function zAt(A,q){ let w=0,z=0; A.L.concat([[0,0,0]]).forEach(a=>{ const k=1/((a[0]-q[0])**2+(a[1]-q[1])**2+25); w+=k; z+=k*a[2]; }); return z/w; }
+/* vento de frente alonga ~1% por cada 1,6 km/h; de costas ajuda metade */
+const kW=h=>h>0?h*.0062:h*.0031;
+function cond(o,q){
+  const A=alt(), d=hy(o,q), dz=A?zAt(A,q)-zAt(A,o):null, t=[(H.g[1]-H.t[1])*Math.cos(H.g[0]*RAD),H.g[0]-H.t[0]], A0=Math.atan2(t[0],t[1]), br=A0+Math.atan2(q[0]-o[0],-(q[1]-o[1])), rel=WX?WX.d*RAD-br:0, hd=WX?WX.v*Math.cos(rel):0, cr=WX?WX.v*Math.sin(rel):0;
+  return {d,dz,est:A&&A.est,hd,cr,p:Math.max(0,d*(1+kW(hd))+(dz||0)),up:WX?(WX.d+180)-A0/RAD:0};
+}
+/* onde cai hoje uma pancada que em média faz m, na direção u */
+function carry(o,u,m){ if(!plOn()) return m; let L=m; for(let i=0;i<4;i++){ const c=cond(o,[o[0]+u[0]*L,o[1]+u[1]*L]); L=Math.max(5,(m-(c.dz||0))/(1+kW(c.hd))); } return L; }
+function plRow(o,q,E){
+  const el=$('#pl'); el.hidden=!plOn(); if(el.hidden) return; wx(); const c=cond(o,q), ic=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`, z=c.dz==null?0:Math.round(c.dz), w=WX?Math.round(WX.v):0;
+  const wt=!WX?'sem vento ainda':w<4?'sem vento':`<svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${Math.round(c.up)}deg)"><path d="M12 20V4M6 10l6-6 6 6"/></svg>${w} km/h ${Math.abs(c.hd)>=Math.abs(c.cr)?(c.hd>0?'frente':'costas'):c.cr>0?'da direita':'da esquerda'}`;
+  const zt=c.dz==null?'sem altitude':!z?'plano':(z>0?ic('<path d="M5 18 19 7M12 6h7v7"/>')+'sobe ':ic('<path d="M5 7 19 18M12 19h7v-7"/>')+'desce ')+Math.abs(z)+' m'+(c.est?' ~':'');
+  el.innerHTML=`<span>${E?'bandeira joga ':'joga como'} <b>${Math.round(c.p)}</b></span><span>${zt}</span><span>${wt}</span>`;
+}
 /* enquanto não escolheres, o taco acompanha a distância que falta */
-function autoSel(){ if(!S.taco||selU) return; const K=KS(); if(!K.length){ sel=null; return; } const d=hy(org(),box.G.P(tgt||H.b||H.g)); sel=K.reduce((a,c)=>Math.abs(c[1]-d)<Math.abs(a[1]-d)?c:a)[0]; }
+function autoSel(){ if(!S.taco||selU||D.q) return; const K=KS(); if(!K.length){ sel=null; return; } const q=box.G.P(tgt||H.b||H.g), d=plOn()?cond(org(),q).p:hy(org(),q); sel=K.reduce((a,c)=>Math.abs(c[1]-d)<Math.abs(a[1]-d)?c:a)[0]; }
 function chips(){
   const K=KS(), el=$('#clubs'); el.hidden=!S.taco||!K.length; if(el.hidden) return;
   if(el.children.length!==K.length||el.dataset.c!==D.c){ el.dataset.c=D.c; el.innerHTML=K.map(k=>`<button type="button" data-c="${esc(k[0])}">${esc(k[0])}</button>`).join(''); el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ sel=b.dataset.c; selU=true; draw(); }); el.dataset.s=''; }
   el.querySelectorAll('button').forEach(b=>{ const on=b.dataset.c===sel; b.setAttribute('aria-pressed',on); if(on&&el.dataset.s!==sel) el.scrollTo({left:b.offsetLeft-el.clientWidth/2+b.offsetWidth/2,behavior:'smooth'}); }); el.dataset.s=sel||'';
 }
 function lays(){
-  const has={gps:!!navigator.geolocation,taco:KS().length>0,hist:(H.z||[]).length>0,refs:H.r.length+H.a.length>0,plan:(H.s||[]).length>0,green:true}, any={hist:D.h.some(h=>(h.z||[]).length),refs:D.h.some(h=>(h.r||[]).length+(h.a||[]).length),plan:D.h.some(h=>(h.s||[]).length)};
+  const has={gps:!!navigator.geolocation,pl:!D.q,taco:KS().length>0,hist:(H.z||[]).length>0,refs:H.r.length+H.a.length>0,plan:(H.s||[]).length>0,green:true}, any={hist:D.h.some(h=>(h.z||[]).length),refs:D.h.some(h=>(h.r||[]).length+(h.a||[]).length),plan:D.h.some(h=>(h.s||[]).length)};
   document.querySelectorAll('#lay button').forEach(b=>{ const k=b.dataset.l; b.hidden=k in any?!any[k]:!has[k]; b.disabled=!has[k]; b.setAttribute('aria-pressed',k==='green'?green:S[k]&&has[k]); });
 }
 function tog(k){
   if(k==='green'){ green=!green; frame(); }
-  else { S[k]=!S[k]; saveS(); if(k==='gps') S.gps?gpsOn():gpsOff(); if(k==='taco'&&!S.taco){ sel=null; selU=false; aim=null; } }
+  else { S[k]=!S[k]; saveS(); if(k==='gps') S.gps?gpsOn():gpsOff(); if(k==='pl'){ $('#pl').hidden=!plOn(); if(S.pl) wxT=WX&&Date.now()-WX.at<6e5?wxT:0; frame(); } if(k==='taco'&&!S.taco){ sel=null; selU=false; aim=null; } }
   draw();
 }
 let box=null, imgs='';
@@ -123,6 +161,7 @@ let box=null, imgs='';
 function frame(){
   const G=geom(H), el=$('#map'), w=el.clientWidth||360, h=el.clientHeight||640, tb=$('#top').getBoundingClientRect(), it=tb.bottom+(green?14:26), ib=130, il=14, ir=78;
   $('#lay').style.top=Math.round(tb.bottom+10)+'px';
+  const nb=[...document.querySelectorAll('#lay button')].filter(b=>!b.hidden).length||6; $('#lay').style.setProperty('--bh',Math.round(Math.max(37,Math.min(54,(h-tb.bottom-10-128-8*(nb-1))/nb)))+'px');
   let pts=green?[[0,0]].concat((H.o||[]).map(G.P),[H.e,H.f,H.b].filter(Boolean).map(G.P)):[G.P(H.t),[0,0]].concat(H.r.map(r=>G.P([r[2],r[3]])),H.a.map(a=>G.P([a[1],a[2]])),(H.s||[]).map(a=>G.P([a[1],a[2]])));
   const pd=green?((H.o||[]).length?6:20):16, X=pts.map(p=>p[0]), Y=pts.map(p=>p[1]), a0=Math.min(...X)-pd,a1=Math.max(...X)+pd,b0=Math.min(...Y)-pd,b1=Math.max(...Y)+(green?pd:8);
   const u=Math.max((a1-a0)/(w-il-ir),(b1-b0)/Math.max(200,h-it-ib)), x0=(a0+a1)/2-(il+(w-il-ir)/2)*u, y0=(b0+b1)/2-(it+(h-it-ib)/2)*u, W=w*u, HH=h*u;
@@ -153,11 +192,12 @@ function draw(){
   if(me) s+=`<circle cx="${f(me[0])}" cy="${f(me[1])}" r="${f(Math.max(pos.acc,1))}" fill="rgba(56,189,248,.2)"/><circle id="me" cx="${f(me[0])}" cy="${f(me[1])}" r="${f(7*u)}" fill="#0EA5E9" stroke="#fff" stroke-width="${f(2.6*u)}"/>`;
   let sv=$('#map svg'); const key=[H.n,f(x0),f(y0),f(W),f(HH)].join();
   if(!sv||sv.dataset.k!==key){ $('#map').innerHTML=`<svg data-k="${key}" viewBox="${f(x0)} ${f(y0)} ${f(W)} ${f(HH)}" preserveAspectRatio="none" role="img" aria-label="Mapa do buraco ${H.n}">${imgs}<g class="ov"></g><circle class="tgtH" r="${f(26*u)}" fill="transparent" display="none"/></svg>`; sv=$('#map svg'); bind(sv); }
-  sv.querySelector('.ov').innerHTML=s+txt(x0+W-6*u,y0+HH-3*u,'Imagem: Esri, Maxar, Earthstar Geographics','end',8,'#fff');
+  sv.querySelector('.ov').innerHTML=s+txt(x0+W-6*u,y0+HH-3*u,'Imagem: Esri, Maxar, Earthstar Geographics'+(plOn()?' · Vento: Open-Meteo':''),'end',8,'#fff');
   sv.classList.toggle('aim',!!E); const th=sv.querySelector('.tgtH'); if(tgt&&!E){ const q=G.P(tgt); th.setAttribute('cx',f(q[0])); th.setAttribute('cy',f(q[1])); th.removeAttribute('display'); } else th.setAttribute('display','none');
   const cell=(l,d,big)=>`<div class="${big?'big':''}"><b>${Math.round(d)}</b><span>${esc(l)}</span></div>`, flagD=hy(o,flag);
-  $('#nums').innerHTML=E?cell(E.k[0]+' em média',E.k[1],1)+cell('daí à bandeira',hy(E.c,flag))+cell(H.l||'bandeira',flagD):tgt?cell('alvo',hy(o,G.P(tgt)),1)+cell('do alvo à bandeira',hy(G.P(tgt),flag))+cell(H.l||'bandeira',flagD):(H.e?cell('entrada',hy(o,G.P(H.e))):'')+cell(H.l||'bandeira',flagD,1)+(H.f?cell('fundo',hy(o,G.P(H.f))):'');
-  $('#sug').innerHTML='<p>'+(E?`2 em 3: <b>±${Math.round(E.k[3]*K1)} m</b> de lado · <b>±${Math.round(E.k[2]*K1)} m</b> ao comprido`:club(tgt?hy(o,G.P(tgt)):flagD))+'</p>'; $('#clr').hidden=!(E?aim||tgt:tgt); $('#clr').textContent=E?'Apontar à bandeira':'Tirar alvo';
+  $('#nums').innerHTML=E?cell(E.k[0]+(plOn()?' hoje':' em média'),E.L,1)+cell('daí à bandeira',hy(E.c,flag))+cell(H.l||'bandeira',flagD):tgt?cell('alvo',hy(o,G.P(tgt)),1)+cell('do alvo à bandeira',hy(G.P(tgt),flag))+cell(H.l||'bandeira',flagD):(H.e?cell('entrada',hy(o,G.P(H.e))):'')+cell(H.l||'bandeira',flagD,1)+(H.f?cell('fundo',hy(o,G.P(H.f))):'');
+  plRow(o,tgt&&!E?G.P(tgt):flag,E);
+  $('#sug').hidden=!!D.q&&!E&&!S.taco; $('#sug').innerHTML='<p>'+(D.q&&!E?'Escolhe o taco':E?`2 em 3: <b>±${Math.round(E.k[3]*K1)} m</b> de lado · <b>±${Math.round(E.k[2]*K1)} m</b> ao comprido`:club(plOn()?cond(o,tgt?G.P(tgt):flag).p:tgt?hy(o,G.P(tgt)):flagD))+'</p>'; $('#clr').hidden=!(E?aim||tgt:tgt); $('#clr').textContent=E?'Apontar à bandeira':'Tirar alvo';
   $('#acc').textContent=gErr||(!S.gps?'Medido da saída. Liga o GPS para medir de ti':!pos?'A procurar a tua posição…':far?'Estás longe deste buraco: distâncias da saída':'De onde estás · GPS ± '+Math.round(pos.acc)+' m');
   $('#acc').classList.toggle('w',!!gErr||!!(pos&&!far&&pos.acc>12));
   if((Math.abs($('#map').clientHeight-box.h)>2||Math.abs($('#map').clientWidth-box.w)>2)&&!draw.b){ draw.b=true; frame(); draw(); draw.b=false; }
@@ -175,7 +215,7 @@ function bind(sv){
   th.addEventListener('pointermove',e=>{ if(!dr) return; if(!dr.on&&Math.hypot(e.clientX-dr.x,e.clientY-dr.y)<5) return; dr.on=moved=true; const a=at(e); tgt=box.G.inv([Math.max(box.x0,Math.min(box.x0+box.W,a[0]+dr.d[0])),Math.max(box.y0,Math.min(box.y0+box.H,a[1]+dr.d[1]))]); draw(); });
   ['pointerup','pointercancel'].forEach(k=>th.addEventListener(k,()=>{ dr=null; setTimeout(()=>{ moved=false; },60); }));
 }
-function hole(n){ H=D.h.find(x=>x.n===n)||D.h[0]; H.r=H.r||[]; H.a=H.a||[]; tgt=null; sel=null; selU=false; aim=null; green=false; $('#hT').textContent='Buraco '+H.n+' · par '+H.p; $('#hS').textContent=D.c+(D.t?' · '+D.t:'')+(H.m?' · '+H.m+' m':'');
+function hole(n){ H=D.h.find(x=>x.n===n)||D.h[0]; H.r=H.r||[]; H.a=H.a||[]; tgt=null; sel=null; selU=false; aim=null; green=false; lays(); $('#pl').hidden=!plOn(); $('#hT').textContent='Buraco '+H.n+' · par '+H.p; $('#hS').textContent=D.c+(D.t?' · '+D.t:'')+(H.m?' · '+H.m+' m':'');
   $('#prev').disabled=!D.h.some(x=>x.n<H.n); $('#next').disabled=!D.h.some(x=>x.n>H.n); try{ localStorage.setItem('golfgps.n',H.n); }catch(e){} frame(); draw(); }
 const step=k=>{ lock=true; const L=D.h.map(x=>x.n).sort((a,b)=>a-b), i=L.indexOf(H.n)+k; if(L[i]) hole(L[i]); };
 async function awake(){ try{ wl=await navigator.wakeLock.request('screen'); }catch(e){} }
