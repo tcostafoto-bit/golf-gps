@@ -28,8 +28,13 @@ header span{display:block;font-size:13px;color:var(--mute);white-space:nowrap;ov
 .tgtH{touch-action:none;cursor:grab}
 #sug{margin:4px 12px 6px;text-align:center;font-size:16px;line-height:1.3;height:42px;display:flex;align-items:center;justify-content:center}
 #sug p{margin:0}
-#map{flex:1;min-height:320px;position:relative;margin:0 10px;border-radius:18px;overflow:hidden;background:#2F5D43}
+#map{flex:1;min-height:320px;position:relative;margin:0 10px;border-radius:18px;overflow:hidden;background:#2F5D43;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #map svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+#clubs{display:flex;gap:8px;overflow-x:auto;padding:8px 12px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#clubs::-webkit-scrollbar{display:none}
+#clubs button{flex:none;min-width:54px;padding:0 12px}
+#clubs button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+#map svg.aim{touch-action:none;cursor:grab}
 footer{padding:8px 12px max(10px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:var(--mute);min-height:64px}
 #start{margin:auto;max-width:440px;padding:24px;text-align:center}
 #start h1{font-size:24px;margin:0 0 10px}
@@ -43,13 +48,14 @@ footer{padding:8px 12px max(10px,env(safe-area-inset-bottom));display:flex;gap:8
 <div id="nums" hidden aria-live="off"></div>
 <div id="sug" hidden></div>
 <div id="map" hidden></div>
+<div id="clubs" hidden role="group" aria-label="Taco"></div>
 <footer hidden><span id="acc"></span><button id="clr" type="button" hidden>Tirar alvo</button></footer>
 <script>
 'use strict';
 const $=s=>document.querySelector(s), esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RAD=Math.PI/180, RT=6371000;
 const COL={b:'#FDE68A',a:'#7DD3FC',f:'#FFFFFF',o:'#FCA5A5',v:'#86EFAC',c:'#D1D5DB'}, PRI={b:0,a:0,o:1,f:1,v:3,c:4}, MK={alvo:'#FFFFFF',queda:'#4ADE80',evitar:'#FCA5A5'};
-let D=null, H=null, pos=null, tgt=null, wid=null, wl=null, lock=false;
+let D=null, H=null, pos=null, tgt=null, wid=null, wl=null, lock=false, sel=null, aim=null; /* sel: taco escolhido; aim: ponto (lat/lon) para onde aponta */
 const load=()=>{ try{ return JSON.parse(localStorage.getItem('golfgps')||'null'); }catch(e){ return null; } };
 async function fromHash(){
   const q=new URLSearchParams(location.hash.slice(1)), d=q.get('d'), n=+q.get('n')||0; let o=null;
@@ -71,6 +77,20 @@ function club(d){ const K=D.k||[]; if(!K.length) return ''; const top=K.reduce((
   const b=K.reduce((a,c)=>Math.abs(c[1]-d)<Math.abs(a[1]-d)?c:a); return d<b[1]*.82&&b[1]<130?`meia pancada de <b>${esc(b[0])}</b> (cheia: ${b[1]} m)`:`<b>${esc(b[0])}</b> (média ${b[1]} m)`; }
 const tile=(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
 const tLL=(z,x,y)=>{ const m=2**z; return [Math.atan(Math.sinh(Math.PI*(1-2*y/m)))/RAD,x/m*360-180]; }, tXY=(z,p)=>{ const m=2**z; return [(p[1]+180)/360*m,(1-Math.asinh(Math.tan(p[0]*RAD))/Math.PI)/2*m]; };
+/* mancha do taco: centro à distância média na direção em que apontas, com a tua tendência para um lado */
+const K1=1.51, K2=2.45, clubOf=c=>(D.k||[]).find(k=>k[0]===c&&k[2]>0)||null;
+function ell(o){
+  const k=clubOf(sel); if(!k) return null; const a=box.G.P(aim||tgt||H.b||H.g), L=hy(a,o)||1, ax=(a[0]-o[0])/L, ay=(a[1]-o[1])/L, rx=-ay, ry=ax;
+  return {k,h:[o[0]+ax*k[1],o[1]+ay*k[1]],c:[o[0]+ax*k[1]+rx*k[4],o[1]+ay*k[1]+ry*k[4]],th:Math.atan2(ax,-ay)*180/Math.PI};
+}
+const org=()=>pos&&llD(pos.ll,H.g)<=1500?box.G.P(pos.ll):box.G.P(H.t);
+/* guarda a direção num ponto longe, para se manter enquanto andas */
+function aimAt(q){ const o=org(), L=hy(q,o); if(L<8) return; const k=Math.max(1,400/L); aim=box.G.inv([o[0]+(q[0]-o[0])*k,o[1]+(q[1]-o[1])*k]); }
+function chips(){
+  const K=(D.k||[]).filter(k=>k[2]>0), el=$('#clubs'); el.hidden=!K.length;
+  el.innerHTML=K.map(k=>`<button type="button" data-c="${esc(k[0])}" aria-pressed="${k[0]===sel}">${esc(k[0])}</button>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ sel=sel===b.dataset.c?null:b.dataset.c; if(!sel) aim=null; el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===sel)); draw(); });
+}
 let box=null, imgs='';
 function frame(){
   const G=geom(H), el=$('#map'), w=el.clientWidth||360, h=el.clientHeight||480, pts=[G.P(H.t),[0,0]].concat(H.r.map(r=>G.P([r[2],r[3]])),H.a.map(a=>G.P([a[1],a[2]])));
@@ -91,15 +111,19 @@ function draw(){
   H.r.map(r=>({r,q:G.P([r[2],r[3]])})).filter(x=>!me||(hy(x.q,[0,0])<dp-5&&hy(o,x.q)>5)).sort((a,b)=>PRI[a.r[0]]-PRI[b.r[0]]).forEach(({r,q})=>{ const big=PRI[r[0]]<3, c=COL[r[0]]||'#fff'; s+=`<circle class="ref" cx="${f(q[0])}" cy="${f(q[1])}" r="${f((big?4.4:3)*u)}" fill="${c}" stroke="rgba(0,0,0,.7)" stroke-width="${f(1.3*u)}"/>`; lab(q,r[1]==='E'?-1:1,Math.round(hy(o,q)),big?16:13,c); });
   const t=G.P(H.t); s+=`<circle cx="${f(t[0])}" cy="${f(t[1])}" r="${f(6*u)}" fill="none" stroke="#fff" stroke-width="${f(2.2*u)}"/>`;
   s+=`<path d="M${f(flag[0])} ${f(flag[1])}V${f(flag[1]-17*u)}L${f(flag[0]+11*u)} ${f(flag[1]-13*u)}L${f(flag[0])} ${f(flag[1]-9*u)}" fill="#fff" stroke="rgba(0,0,0,.7)" stroke-width="${f(1.4*u)}" stroke-linejoin="round"/>`;
-  if(tgt){ const q=G.P(tgt); s+=`<line x1="${f(o[0])}" y1="${f(o[1])}" x2="${f(q[0])}" y2="${f(q[1])}" stroke="#FDE047" stroke-width="${f(2*u)}" stroke-dasharray="${f(7*u)} ${f(5*u)}"/><circle id="tgt" cx="${f(q[0])}" cy="${f(q[1])}" r="${f(8*u)}" fill="rgba(0,0,0,.35)" stroke="#FDE047" stroke-width="${f(2.6*u)}"/>`+`<path d="M${f(q[0]-4*u)} ${f(q[1])}h${f(8*u)}M${f(q[0])} ${f(q[1]-4*u)}v${f(8*u)}" stroke="#FDE047" stroke-width="${f(1.6*u)}"/>`; }
+  const E=ell(o);
+  if(tgt&&!E){ const q=G.P(tgt); s+=`<line x1="${f(o[0])}" y1="${f(o[1])}" x2="${f(q[0])}" y2="${f(q[1])}" stroke="#FDE047" stroke-width="${f(2*u)}" stroke-dasharray="${f(7*u)} ${f(5*u)}"/><circle id="tgt" cx="${f(q[0])}" cy="${f(q[1])}" r="${f(8*u)}" fill="rgba(0,0,0,.35)" stroke="#FDE047" stroke-width="${f(2.6*u)}"/>`+`<path d="M${f(q[0]-4*u)} ${f(q[1])}h${f(8*u)}M${f(q[0])} ${f(q[1]-4*u)}v${f(8*u)}" stroke="#FDE047" stroke-width="${f(1.6*u)}"/>`; }
+  if(E){ const k=E.k, el=(m,x)=>`<ellipse cx="${f(E.c[0])}" cy="${f(E.c[1])}" rx="${f(k[3]*m)}" ry="${f(k[2]*m)}" transform="rotate(${f(E.th)} ${f(E.c[0])} ${f(E.c[1])})" ${x}/>`, q=E.h;
+    s+=el(K2,`fill="rgba(253,224,71,.12)" stroke="#FDE047" stroke-width="${f(1.4*u)}" stroke-dasharray="${f(5*u)} ${f(4*u)}"`)+el(K1,`id="ell" fill="rgba(253,224,71,.32)" stroke="#FDE047" stroke-width="${f(2.2*u)}"`)
+      +`<line x1="${f(o[0])}" y1="${f(o[1])}" x2="${f(q[0])}" y2="${f(q[1])}" stroke="#fff" stroke-width="${f(2*u)}" stroke-dasharray="${f(7*u)} ${f(5*u)}"/><circle id="aim" cx="${f(q[0])}" cy="${f(q[1])}" r="${f(7*u)}" fill="rgba(0,0,0,.45)" stroke="#fff" stroke-width="${f(2.4*u)}"/><path d="M${f(q[0]-3.5*u)} ${f(q[1])}h${f(7*u)}M${f(q[0])} ${f(q[1]-3.5*u)}v${f(7*u)}" stroke="#fff" stroke-width="${f(1.5*u)}"/>`; }
   if(me) s+=`<circle cx="${f(me[0])}" cy="${f(me[1])}" r="${f(Math.max(pos.acc,1))}" fill="rgba(56,189,248,.2)"/><circle id="me" cx="${f(me[0])}" cy="${f(me[1])}" r="${f(7*u)}" fill="#0EA5E9" stroke="#fff" stroke-width="${f(2.6*u)}"/>`;
   let sv=$('#map svg'); const key=[H.n,f(x0),f(y0),f(W),f(HH)].join();
   if(!sv||sv.dataset.k!==key){ $('#map').innerHTML=`<svg data-k="${key}" viewBox="${f(x0)} ${f(y0)} ${f(W)} ${f(HH)}" preserveAspectRatio="none" role="img" aria-label="Mapa do buraco ${H.n}">${imgs}<g class="ov"></g><circle class="tgtH" r="${f(26*u)}" fill="transparent" display="none"/></svg>`; sv=$('#map svg'); bind(sv); }
   sv.querySelector('.ov').innerHTML=s+txt(x0+W-6*u,y0+HH-6*u,'Imagem: Esri, Maxar, Earthstar Geographics','end',8,'#fff');
-  const th=sv.querySelector('.tgtH'); if(tgt){ const q=G.P(tgt); th.setAttribute('cx',f(q[0])); th.setAttribute('cy',f(q[1])); th.removeAttribute('display'); } else th.setAttribute('display','none');
+  sv.classList.toggle('aim',!!E); const th=sv.querySelector('.tgtH'); if(tgt&&!E){ const q=G.P(tgt); th.setAttribute('cx',f(q[0])); th.setAttribute('cy',f(q[1])); th.removeAttribute('display'); } else th.setAttribute('display','none');
   const cell=(l,d,big)=>`<div class="${big?'big':''}"><b>${Math.round(d)}</b><span>${esc(l)}</span></div>`, flagD=hy(o,flag);
-  $('#nums').innerHTML=tgt?cell('alvo',hy(o,G.P(tgt)),1)+cell('do alvo à bandeira',hy(G.P(tgt),flag))+cell(H.l||'bandeira',flagD):(H.e?cell('entrada',hy(o,G.P(H.e))):'')+cell(H.l||'bandeira',flagD,1)+(H.f?cell('fundo',hy(o,G.P(H.f))):'');
-  $('#sug').innerHTML='<p>'+club(tgt?hy(o,G.P(tgt)):flagD)+'</p>'; $('#clr').hidden=!tgt;
+  $('#nums').innerHTML=E?cell(E.k[0]+' em média',E.k[1],1)+cell('daí à bandeira',hy(E.c,flag))+cell(H.l||'bandeira',flagD):tgt?cell('alvo',hy(o,G.P(tgt)),1)+cell('do alvo à bandeira',hy(G.P(tgt),flag))+cell(H.l||'bandeira',flagD):(H.e?cell('entrada',hy(o,G.P(H.e))):'')+cell(H.l||'bandeira',flagD,1)+(H.f?cell('fundo',hy(o,G.P(H.f))):'');
+  $('#sug').innerHTML='<p>'+(E?`2 em cada 3: <b>±${Math.round(E.k[3]*K1)} m</b> para os lados, <b>±${Math.round(E.k[2]*K1)} m</b> no comprimento`:club(tgt?hy(o,G.P(tgt)):flagD))+'</p>'; $('#clr').hidden=!tgt&&!E; $('#clr').textContent=E?'Tirar taco':'Tirar alvo';
   $('#acc').textContent=!pos?'A procurar a tua posição… distâncias da saída':far?'Estás longe deste buraco: distâncias da saída':'GPS ± '+Math.round(pos.acc)+' m';
   $('#acc').style.color=pos&&!far&&pos.acc>12?'#B45309':'';
   if(Math.abs($('#map').clientHeight-box.h)>2&&!draw.b){ draw.b=true; frame(); draw(); draw.b=false; }
@@ -107,12 +131,17 @@ function draw(){
 /* tocar põe o alvo onde tocas; arrastar o alvo afina a posição sem o dedo o tapar */
 function bind(sv){
   const at=e=>{ const m=sv.getScreenCTM(), q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()); return [q.x,q.y]; }, th=sv.querySelector('.tgtH'); let dr=null, moved=false;
-  sv.onclick=e=>{ if(moved){ moved=false; return; } tgt=box.G.inv(at(e)); draw(); };
+  /* com taco escolhido: toca para apontar, ou arrasta em qualquer sítio do mapa para rodar a mancha */
+  let ar=null; const end=()=>{ ar=null; setTimeout(()=>{ moved=false; },60); };
+  sv.addEventListener('pointerdown',e=>{ if(!sel||!e.isPrimary) return; moved=false; const E=ell(org()); if(!E) return; const a=at(e); ar={d:[E.h[0]-a[0],E.h[1]-a[1]],x:e.clientX,y:e.clientY,on:false}; try{ sv.setPointerCapture(e.pointerId); }catch(x){} });
+  sv.addEventListener('pointermove',e=>{ if(!ar||!e.isPrimary) return; if(!ar.on&&Math.hypot(e.clientX-ar.x,e.clientY-ar.y)<5) return; ar.on=moved=true; const a=at(e); aimAt([a[0]+ar.d[0],a[1]+ar.d[1]]); draw(); });
+  sv.addEventListener('pointerup',end); sv.addEventListener('pointercancel',end);
+  sv.onclick=e=>{ if(moved){ moved=false; return; } if(sel&&clubOf(sel)){ aimAt(at(e)); draw(); return; } tgt=box.G.inv(at(e)); draw(); };
   th.addEventListener('pointerdown',e=>{ moved=false; const a=at(e), t=box.G.P(tgt); dr={d:[t[0]-a[0],t[1]-a[1]],x:e.clientX,y:e.clientY,on:false}; try{ th.setPointerCapture(e.pointerId); }catch(x){} });
   th.addEventListener('pointermove',e=>{ if(!dr) return; if(!dr.on&&Math.hypot(e.clientX-dr.x,e.clientY-dr.y)<5) return; dr.on=moved=true; const a=at(e); tgt=box.G.inv([Math.max(box.x0,Math.min(box.x0+box.W,a[0]+dr.d[0])),Math.max(box.y0,Math.min(box.y0+box.H,a[1]+dr.d[1]))]); draw(); });
   ['pointerup','pointercancel'].forEach(k=>th.addEventListener(k,()=>{ dr=null; setTimeout(()=>{ moved=false; },60); }));
 }
-function hole(n){ H=D.h.find(x=>x.n===n)||D.h[0]; H.r=H.r||[]; H.a=H.a||[]; tgt=null; $('#hT').textContent='Buraco '+H.n+' · par '+H.p; $('#hS').textContent=D.c+(D.t?' · '+D.t:'')+(H.m?' · '+H.m+' m':'');
+function hole(n){ H=D.h.find(x=>x.n===n)||D.h[0]; H.r=H.r||[]; H.a=H.a||[]; tgt=null; sel=null; aim=null; chips(); $('#hT').textContent='Buraco '+H.n+' · par '+H.p; $('#hS').textContent=D.c+(D.t?' · '+D.t:'')+(H.m?' · '+H.m+' m':'');
   $('#prev').disabled=!D.h.some(x=>x.n<H.n); $('#next').disabled=!D.h.some(x=>x.n>H.n); try{ localStorage.setItem('golfgps.n',H.n); }catch(e){} frame(); draw(); }
 const step=k=>{ lock=true; const L=D.h.map(x=>x.n).sort((a,b)=>a-b), i=L.indexOf(H.n)+k; if(L[i]) hole(L[i]); };
 async function awake(){ try{ wl=await navigator.wakeLock.request('screen'); }catch(e){} }
@@ -125,7 +154,7 @@ function start(n){
 }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&H) awake(); });
 addEventListener('resize',()=>{ if(H){ frame(); draw(); } });
-$('#prev').onclick=()=>step(-1); $('#next').onclick=()=>step(1); $('#clr').onclick=()=>{ tgt=null; draw(); };
+$('#prev').onclick=()=>step(-1); $('#next').onclick=()=>step(1); $('#clr').onclick=()=>{ if(sel){ sel=null; aim=null; chips(); } else tgt=null; draw(); };
 async function init(){
   const r=await fromHash(); D=r.o; if(!D){ $('#go').hidden=true; $('#sP').textContent=r.bad?'Este link não chegou inteiro. Volta à Golf Stats e carrega outra vez em GPS.':'Abre esta página com o botão GPS da Golf Stats, para ela saber em que campo estás.'; return; }
   $('#sT').textContent=D.c; $('#sP').textContent='Distâncias ao vivo à bandeira, aos alvos e às referências do campo.'; $('#go').onclick=()=>start(r.n);
