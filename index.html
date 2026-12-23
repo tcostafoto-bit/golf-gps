@@ -198,7 +198,7 @@ function draw(){
   if(me) s+=`<circle cx="${f(me[0])}" cy="${f(me[1])}" r="${f(Math.max(pos.acc,1))}" fill="rgba(56,189,248,.2)"/><circle id="me" cx="${f(me[0])}" cy="${f(me[1])}" r="${f(7*u)}" fill="#0EA5E9" stroke="#fff" stroke-width="${f(2.6*u)}"/>`;
   let sv=$('#map svg'); const key=[H.n,f(x0),f(y0),f(W),f(HH)].join();
   if(!sv||sv.dataset.k!==key){ $('#map').innerHTML=`<svg data-k="${key}" viewBox="${f(x0)} ${f(y0)} ${f(W)} ${f(HH)}" preserveAspectRatio="none" role="img" aria-label="Mapa do buraco ${H.n}">${imgs}<g class="ov"></g><circle class="tgtH" r="${f(26*u)}" fill="transparent" display="none"/></svg>`; sv=$('#map svg'); bind(sv); }
-  sv.querySelector('.ov').innerHTML=s+txt(x0+W-6*u,y0+HH-3*u,'Imagem: Esri, Maxar, Earthstar Geographics'+(plOn()?' · Vento: Open-Meteo':''),'end',8,'#fff');
+  sv.querySelector('.ov').innerHTML=s+txt(x0+W-6*u,y0+HH-3*u,'Mapa v6 · Imagem: Esri, Maxar, Earthstar Geographics'+(plOn()?' · Vento: Open-Meteo':''),'end',8,'#fff');
   sv.classList.toggle('aim',!!E); const th=sv.querySelector('.tgtH'); if(tgt&&!E){ const q=G.P(tgt); th.setAttribute('cx',f(q[0])); th.setAttribute('cy',f(q[1])); th.removeAttribute('display'); } else th.setAttribute('display','none');
   const cell=(l,d,big)=>`<div class="${big?'big':''}"><b>${Math.round(d)}</b><span>${esc(l)}</span></div>`, flagD=hy(o,flag);
   $('#nums').innerHTML=E?cell(E.k[0]+(plOn()?' hoje':' em média'),E.L,1)+cell('daí à bandeira',hy(E.c,flag))+cell(H.l||'bandeira',flagD):tgt?cell('alvo',hy(o,G.P(tgt)),1)+cell('do alvo à bandeira',hy(G.P(tgt),flag))+cell(H.l||'bandeira',flagD):(H.e?cell('entrada',hy(o,G.P(H.e))):'')+cell(H.l||'bandeira',flagD,1)+(H.f?cell('fundo',hy(o,G.P(H.f))):'');
@@ -253,7 +253,7 @@ async function init(){
 }
 addEventListener('hashchange',()=>{ if(location.hash.length>2) init(); });
 init();
-if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 </script>
 </body>
 </html>
