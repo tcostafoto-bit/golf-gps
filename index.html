@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0E3B2A">
 <title>Mapa de golfe</title>
@@ -11,6 +11,8 @@
 :root{--g:rgba(16,28,22,.46);--gl:rgba(255,255,255,.28)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+*{touch-action:none}
+#clubs,#clubs *{touch-action:pan-x}
 body{background:#22382C;color:#fff;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{font:600 16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 button:focus-visible{outline:3px solid #38BDF8;outline-offset:2px}
@@ -241,6 +243,10 @@ $('#prev').onclick=()=>step(-1); $('#next').onclick=()=>step(1); $('#clr').oncli
 document.querySelectorAll('#lay button').forEach(b=>b.onclick=()=>tog(b.dataset.l));
 /* modo torneio: sem plays like nem sugestão de taco. O que tinhas ligado volta quando o desligas */
 $('#tor').onclick=()=>{ S.t=!S.t; saveS(); if(S.t&&!selU) sel=null; lays(); $('#pl').hidden=!plOn(); frame(); draw(); };
+/* a página nunca faz zoom: dois dedos ou toque duplo não ampliam, e se o iPhone ampliar na mesma volta logo ao tamanho certo */
+['gesturestart','gesturechange','gestureend','dblclick'].forEach(k=>document.addEventListener(k,e=>e.preventDefault(),{passive:false}));
+['touchstart','touchmove'].forEach(k=>document.addEventListener(k,e=>{ if(e.touches.length>1&&e.cancelable) e.preventDefault(); },{passive:false}));
+if(window.visualViewport){ let zt=0; visualViewport.addEventListener('resize',()=>{ if(visualViewport.scale<1.02) return; clearTimeout(zt); zt=setTimeout(()=>{ const m=$('meta[name=viewport]'), c=m.content; m.content='width=device-width,initial-scale=1.0001,minimum-scale=1,maximum-scale=1'; setTimeout(()=>{ m.content=c; scrollTo(0,0); },60); },250); }); }
 async function init(){
   const r=await fromHash(); D=r.o; if(!D){ $('#sP').textContent=r.bad?'Este link não chegou inteiro. Volta à Golf Stats e carrega outra vez em Mapa.':'Abre esta página com o botão Mapa da Golf Stats, para ela saber em que campo estás.'; return; }
   if(H){ $('#clubs').dataset.c=''; hole(r.n||H.n); return; } start(r.n);
