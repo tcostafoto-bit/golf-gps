@@ -113,7 +113,7 @@ const tLL=(z,x,y)=>{ const m=2**z; return [Math.atan(Math.sinh(Math.PI*(1-2*y/m)
 /* mancha do taco: centro à distância média na direção em que apontas, com a tua tendência para um lado */
 const K1=1.51, K2=2.45, clubOf=c=>(D.k||[]).find(k=>k[0]===c&&k[2]>0)||null;
 function ell(o){
-  const k=clubOf(sel); if(!k) return null; const a=box.G.P(aim||tgt||H.b||H.g), L=hy(a,o)||1, ax=(a[0]-o[0])/L, ay=(a[1]-o[1])/L, rx=-ay, ry=ax;
+  const k=clubOf(sel); if(!k) return null; const a=box.G.P(aim||tgt||alvo(H)), L=hy(a,o)||1, ax=(a[0]-o[0])/L, ay=(a[1]-o[1])/L, rx=-ay, ry=ax;
   const M=carry(o,[ax,ay],k[1]); return {k,L:M,h:[o[0]+ax*M,o[1]+ay*M],c:[o[0]+ax*M+rx*k[4],o[1]+ay*M+ry*k[4]],th:Math.atan2(ax,-ay)*180/Math.PI};
 }
 const org=()=>pos&&llD(pos.ll,H.g)<=1500?box.G.P(pos.ll):box.G.P(H.t);
@@ -158,10 +158,10 @@ function plRow(o,q,E){
   const el=$('#pl'); el.hidden=!plOn(); if(el.hidden) return; wx(); const c=cond(o,q), ic=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`, z=c.dz==null?0:Math.round(c.dz), w=WX?Math.round(WX.v):0;
   const wt=!WX?'sem vento ainda':w<4?'sem vento':`<svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${Math.round(c.up)}deg)"><path d="M12 20V4M6 10l6-6 6 6"/></svg>${w} km/h ${Math.abs(c.hd)>=Math.abs(c.cr)?(c.hd>0?'frente':'costas'):c.cr>0?'da direita':'da esquerda'}`;
   const zt=c.dz==null?'sem altitude':!z?'plano':(z>0?ic('<path d="M5 18 19 7M12 6h7v7"/>')+'sobe ':ic('<path d="M5 7 19 18M12 19h7v-7"/>')+'desce ')+Math.abs(z)+' m'+(c.est?' ~':'');
-  el.innerHTML=`<span>${E?'bandeira joga ':tgt?'ponto joga ':'joga como'} <b>${Math.round(c.p)}</b></span><span>${zt}</span><span>${wt}</span>`;
+  el.innerHTML=`<span>${E?(H.b?'bandeira joga ':'centro joga '):tgt?'ponto joga ':'joga como'} <b>${Math.round(c.p)}</b></span><span>${zt}</span><span>${wt}</span>`;
 }
 /* enquanto não escolheres, o taco acompanha a distância que falta */
-function autoSel(){ if(!S.taco||selU||S.t) return; const K=KS(); if(!K.length){ sel=null; return; } const q=box.G.P(tgt||H.b||H.g), d=plOn()?cond(org(),q).p:hy(org(),q); sel=K.reduce((a,c)=>Math.abs(c[1]-d)<Math.abs(a[1]-d)?c:a)[0]; }
+function autoSel(){ if(!S.taco||selU||S.t) return; const K=KS(); if(!K.length){ sel=null; return; } const q=box.G.P(tgt||alvo(H)), d=plOn()?cond(org(),q).p:hy(org(),q); sel=K.reduce((a,c)=>Math.abs(c[1]-d)<Math.abs(a[1]-d)?c:a)[0]; }
 function chips(){
   const K=KS(), el=$('#clubs'); el.hidden=!S.taco||!K.length; if(el.hidden) return;
   if(el.children.length!==K.length||el.dataset.c!==D.c){ el.dataset.c=D.c; el.innerHTML=K.map(k=>`<button type="button" data-c="${esc(k[0])}">${esc(k[0])}</button>`).join(''); el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ sel=b.dataset.c; selU=true; shotAt=mePos(); draw(); }); el.dataset.s=''; }
@@ -181,17 +181,20 @@ function lays(){ $('#tor').setAttribute('aria-pressed',S.t);
   const has={gps:!!navigator.geolocation,pl:!S.t,taco:KS().length>0,hist:(H.z||[]).length>0,refs:H.r.length+H.a.length>0,plan:(H.s||[]).length>0,green:true}, any={hist:D.h.some(h=>(h.z||[]).length),refs:D.h.some(h=>(h.r||[]).length+(h.a||[]).length),plan:D.h.some(h=>(h.s||[]).length)};
   document.querySelectorAll('#lay button').forEach(b=>{ const k=b.dataset.l; b.hidden=k in any?!any[k]:!has[k]; b.disabled=!has[k]; b.setAttribute('aria-pressed',k==='green'?green:S[k]&&has[k]); });
 }
+/* botões por baixo do painel, sem mexer no mapa */
+function place(){ const b=$('#top').getBoundingClientRect().bottom; const nb=[...document.querySelectorAll('#lay button')].filter(b=>!b.hidden).length||6; $('#lay').style.setProperty('--bh',Math.round(Math.max(37,Math.min(54,(($('#map').clientHeight||640)-b-10-128-8*(nb-1))/nb)))+'px'); $('#lay').style.top=$('#tor').style.top=Math.round(b+10)+'px'; $('#wnd').style.top=Math.round(b+62)+'px'; $('#zout').style.top=Math.round(b+178)+'px'; }
+/* sem bandeira marcada mede-se ao centro do green */
+const alvo=h=>h.b||h.c||(h.c=(o=>{ if(o.length>2){ let A=0,x=0,y=0; const z=h.g; o.forEach((p,i)=>{ const q=o[(i+1)%o.length],a=[p[0]-z[0],p[1]-z[1]],b=[q[0]-z[0],q[1]-z[1]],k=a[0]*b[1]-b[0]*a[1]; A+=k; x+=(a[0]+b[0])*k; y+=(a[1]+b[1])*k; }); if(A) return [z[0]+x/(3*A),z[1]+y/(3*A)]; } return h.e&&h.f?[(h.e[0]+h.f[0])/2,(h.e[1]+h.f[1])/2]:h.g; })(h.o||[]));
 function tog(k){
   if(k==='green'){ green=!green; frame(); }
-  else { S[k]=!S[k]; saveS(); if(k==='gps'){ S.gps?gpsOn():gpsOff(); frame(); } if(k==='pl'){ $('#pl').hidden=!plOn(); if(S.pl) wxT=WX&&Date.now()-WX.at<6e5?wxT:0; frame(); } if(k==='taco'&&!S.taco){ sel=null; selU=false; aim=null; } }
-  draw();
+  else { S[k]=!S[k]; saveS(); if(k==='gps'){ S.gps?gpsOn():gpsOff(); if(!zoomed()) frame(); } if(k==='pl'){ $('#pl').hidden=!plOn(); if(S.pl) wxT=WX&&Date.now()-WX.at<6e5?wxT:0; } if(k==='taco'&&!S.taco){ sel=null; selU=false; aim=null; } }
+  draw(); place();
 }
 let box=null, imgs='';
 /* o buraco cabe entre os botões; a imagem ocupa o ecrã todo. Com Green, aproxima ao green */
 function frame(){
-  const G=geom(H), el=$('#map'), w=el.clientWidth||360, h=el.clientHeight||640, tb=$('#top').getBoundingClientRect(), it=tb.bottom+(green?14:26), ib=130, il=green?92:14, ir=78;
-  $('#lay').style.top=$('#tor').style.top=Math.round(tb.bottom+10)+'px'; $('#wnd').style.top=Math.round(tb.bottom+62)+'px'; $('#zout').style.top=Math.round(tb.bottom+178)+'px';
-  const nb=[...document.querySelectorAll('#lay button')].filter(b=>!b.hidden).length||6; $('#lay').style.setProperty('--bh',Math.round(Math.max(37,Math.min(54,(h-tb.bottom-10-128-8*(nb-1))/nb)))+'px');
+  const G=geom(H), el=$('#map'), w=el.clientWidth||360, h=el.clientHeight||640, tb=$('#top').getBoundingClientRect(), it=tb.bottom+(green?14:26)+($('#pl').hidden?44:0), ib=130, il=green?92:14, ir=78;
+  place();
   const m0=mePos(), mp=!green&&m0&&llD(m0,H.t)>60&&llD(m0,H.g)<llD(H.t,H.g)?m0:null; /* a partir da 2.ª pancada o mapa mostra só o que falta */
   let pts=green?[[0,0]].concat((H.o||[]).map(G.P),[H.e,H.f,H.b].filter(Boolean).map(G.P)):[G.P(mp||H.t),[0,0]].concat(H.r.filter(r=>!mp||llD([r[2],r[3]],H.g)<llD(mp,H.g)).map(r=>G.P([r[2],r[3]])),H.a.filter(r=>!mp||llD([r[1],r[2]],H.g)<llD(mp,H.g)).map(a=>G.P([a[1],a[2]])),(H.s||[]).filter(r=>!mp||llD([r[1],r[2]],H.g)<llD(mp,H.g)).map(a=>G.P([a[1],a[2]])));
   const pd=green?((H.o||[]).length?6:20):16, X=pts.map(p=>p[0]), Y=pts.map(p=>p[1]), a0=Math.min(...X)-pd,a1=Math.max(...X)+pd,b0=Math.min(...Y)-pd,b1=Math.max(...Y)+(green?pd:8);
@@ -229,7 +232,7 @@ function draw(){
   if(!H||!box) return; follow(); wind(); autoSel(); lays(); chips(); const {x0,y0,W,H:HH,u,G}=box, f=v=>v.toFixed(1), far=pos&&llD(pos.ll,H.g)>1500, me=pos&&!far?G.P(pos.ll):null, o=me||G.P(H.t), dp=hy(o,[0,0]), B=[], hit=b=>B.some(k=>b[0]<k[2]&&b[2]>k[0]&&b[1]<k[3]&&b[3]>k[1]);
   const txt=(x,y,t,a,s,c)=>`<text x="${f(x)}" y="${f(y)}" text-anchor="${a}" font-size="${f(s*u)}" font-weight="700" fill="${c}" stroke="rgba(0,0,0,.8)" stroke-width="${f(3*u)}" paint-order="stroke" stroke-linejoin="round">${esc(t)}</text>`;
   let s=''; const lab=(q,side,d,sz,c)=>{ const w=String(d).length*sz*.6*u,h=sz*.8*u; for(const k of side<0?[-1,1]:[1,-1]){ const a=q[0]+k*8*u,b=k<0?[a-w,q[1]-h/2,a,q[1]+h/2]:[a,q[1]-h/2,a+w,q[1]+h/2]; if(b[0]<x0||b[2]>x0+W||hit(b)) continue; B.push(b); s+=txt(a,q[1]+h/2,d,k<0?'end':'start',sz,c); return; } };
-  const flag=G.P(H.b||H.g); B.push([flag[0]-7*u,flag[1]-18*u,flag[0]+13*u,flag[1]+5*u]);
+  const flag=G.P(alvo(H)), nome=H.b?(H.l||'bandeira'):'centro', ate=H.b?'daí à bandeira':'daí ao centro'; B.push([flag[0]-7*u,flag[1]-18*u,flag[0]+13*u,flag[1]+5*u]);
   const perto=green||u<.32; if(perto&&(H.o||[]).length>2) s+=`<path id="out" d="M${H.o.map(p=>{ const q=G.P(p); return f(q[0])+' '+f(q[1]); }).join('L')}Z" fill="rgba(255,255,255,.08)" stroke="#fff" stroke-width="${f(1.6*u)}" stroke-dasharray="${f(5*u)} ${f(4*u)}"/>`;
   if(perto) s+=slopes(G,u,f); if(perto&&H.e&&H.f) s+=ruler(G.P(H.e),G.P(H.f),u,f,txt,B);
   if(green) [[H.e,'entrada'],[H.f,'fundo']].forEach(([p,l])=>{ if(!p) return; const q=G.P(p); s+=`<circle cx="${f(q[0])}" cy="${f(q[1])}" r="${f(4.5*u)}" fill="#7DD3FC" stroke="rgba(0,0,0,.7)" stroke-width="${f(1.4*u)}"/>`; lab(q,1,Math.round(hy(o,q))+' m',15,'#fff'); });
@@ -238,7 +241,8 @@ function draw(){
   if(S.refs) H.a.forEach(a=>{ const q=G.P([a[1],a[2]]), c=MK[a[0]]||'#fff'; s+=`<circle cx="${f(q[0])}" cy="${f(q[1])}" r="${f(7*u)}" fill="rgba(0,0,0,.4)" stroke="${c}" stroke-width="${f(2.4*u)}"/>`; lab(q,1,Math.round(hy(o,q))+' m'+(a[3]?' · '+a[3].slice(0,18):''),16,c); });
   if(S.refs&&!green) H.r.map(r=>({r,q:G.P([r[2],r[3]])})).filter(x=>!me||(hy(x.q,[0,0])<dp-5&&hy(o,x.q)>5)).sort((a,b)=>PRI[a.r[0]]-PRI[b.r[0]]).forEach(({r,q})=>{ const big=PRI[r[0]]<3, c=COL[r[0]]||'#fff'; s+=`<circle class="ref" cx="${f(q[0])}" cy="${f(q[1])}" r="${f((big?4.4:3)*u)}" fill="${c}" stroke="rgba(0,0,0,.7)" stroke-width="${f(1.3*u)}"/>`; lab(q,r[1]==='E'?-1:1,Math.round(hy(o,q)),big?16:13,c); });
   const t=G.P(H.t); s+=`<circle cx="${f(t[0])}" cy="${f(t[1])}" r="${f(6*u)}" fill="none" stroke="#fff" stroke-width="${f(2.2*u)}"/>`;
-  s+=`<path d="M${f(flag[0])} ${f(flag[1])}V${f(flag[1]-17*u)}L${f(flag[0]+11*u)} ${f(flag[1]-13*u)}L${f(flag[0])} ${f(flag[1]-9*u)}" fill="#fff" stroke="rgba(0,0,0,.7)" stroke-width="${f(1.4*u)}" stroke-linejoin="round"/>`;
+  if(H.b) s+=`<path d="M${f(flag[0])} ${f(flag[1])}V${f(flag[1]-17*u)}L${f(flag[0]+11*u)} ${f(flag[1]-13*u)}L${f(flag[0])} ${f(flag[1]-9*u)}" fill="#fff" stroke="rgba(0,0,0,.7)" stroke-width="${f(1.4*u)}" stroke-linejoin="round"/>`;
+  else s+=`<circle id="cen" cx="${f(flag[0])}" cy="${f(flag[1])}" r="${f(3.6*u)}" fill="#fff" stroke="rgba(0,0,0,.75)" stroke-width="${f(1.5*u)}"/>`;
   const E=ell(o);
   let tp=''; if(tgt){ const q=G.P(tgt), d=Math.round(hy(o,q)), sz=17, w=(String(d).length+2)*sz*.6*u, k=q[0]+14*u+w>x0+W-80*u?-1:1; tp=txt(q[0]+k*14*u,q[1]+sz*.36*u,d+' m',k<0?'end':'start',sz,'#FDE047'); B.push(k<0?[q[0]-14*u-w,q[1]-sz*.5*u,q[0]+9*u,q[1]+sz*.5*u]:[q[0]-9*u,q[1]-sz*.5*u,q[0]+14*u+w,q[1]+sz*.5*u]); tp+=`<line x1="${f(o[0])}" y1="${f(o[1])}" x2="${f(q[0])}" y2="${f(q[1])}" stroke="#FDE047" stroke-width="${f(2*u)}" stroke-dasharray="${f(7*u)} ${f(5*u)}"/><circle id="tgt" cx="${f(q[0])}" cy="${f(q[1])}" r="${f(8*u)}" fill="rgba(0,0,0,.35)" stroke="#FDE047" stroke-width="${f(2.6*u)}"/>`+`<path d="M${f(q[0]-4*u)} ${f(q[1])}h${f(8*u)}M${f(q[0])} ${f(q[1]-4*u)}v${f(8*u)}" stroke="#FDE047" stroke-width="${f(1.6*u)}"/>`; }
   if(E){ const k=E.k, el=(m,x)=>`<ellipse cx="${f(E.c[0])}" cy="${f(E.c[1])}" rx="${f(k[3]*m)}" ry="${f(k[2]*m)}" transform="rotate(${f(E.th)} ${f(E.c[0])} ${f(E.c[1])})" ${x}/>`, q=E.h;
@@ -249,13 +253,13 @@ function draw(){
   let sv=$('#map svg'); const key=H.n+'.'+boxId, vb=[x0,y0,W,HH].map(v=>v.toFixed(2)).join(' ');
   if(!sv||sv.dataset.k!==key){ $('#map').innerHTML=`<svg data-k="${key}" viewBox="${vb}" preserveAspectRatio="none" role="img" aria-label="Mapa do buraco ${H.n}">${imgs}<g class="ov"></g><circle class="tgtH" r="${f(26*u)}" fill="transparent" display="none"/></svg>`; sv=$('#map svg'); bind(sv); }
   if(sv.getAttribute('viewBox')!==vb) sv.setAttribute('viewBox',vb); sv.querySelector('.tgtH').setAttribute('r',f(26*u)); $('#zout').hidden=!zoomed();
-  sv.querySelector('.ov').innerHTML=s+txt(x0+W-6*u,y0+HH-3*u,'Mapa v11 · Imagem: Esri, Maxar, Earthstar Geographics'+(plOn()?' · Vento: Open-Meteo':''),'end',8,'#fff');
+  sv.querySelector('.ov').innerHTML=s+txt(x0+W-6*u,y0+HH-3*u,'Mapa v12 · Imagem: Esri, Maxar, Earthstar Geographics'+(plOn()?' · Vento: Open-Meteo':''),'end',8,'#fff');
   sv.classList.toggle('aim',!!E); const th=sv.querySelector('.tgtH'); if(tgt){ const q=G.P(tgt); th.setAttribute('cx',f(q[0])); th.setAttribute('cy',f(q[1])); th.removeAttribute('display'); } else th.setAttribute('display','none');
   const cell=(l,d,big)=>`<div class="${big?'big':''}"><b>${Math.round(d)}</b><span>${esc(l)}</span></div>`, flagD=hy(o,flag);
-  $('#nums').innerHTML=E&&!tgt?cell(E.k[0]+(plOn()?' hoje':' em média'),E.L,1)+cell('daí à bandeira',hy(E.c,flag))+cell(H.l||'bandeira',flagD):tgt?cell(me?'de ti ao ponto':'da saída ao ponto',hy(o,G.P(tgt)),1)+cell('daí à bandeira',hy(G.P(tgt),flag))+cell(H.l||'bandeira',flagD):(H.e?cell('entrada',hy(o,G.P(H.e))):'')+cell(H.l||'bandeira',flagD,1)+(H.f?cell('fundo',hy(o,G.P(H.f))):'');
+  $('#nums').innerHTML=E&&!tgt?cell(E.k[0]+(plOn()?' hoje':' em média'),E.L,1)+cell(ate,hy(E.c,flag))+cell(nome,flagD):tgt?cell(me?'de ti ao ponto':'da saída ao ponto',hy(o,G.P(tgt)),1)+cell(ate,hy(G.P(tgt),flag))+cell(nome,flagD):(H.e?cell('entrada',hy(o,G.P(H.e))):'')+cell(nome,flagD,1)+(H.f?cell('fundo',hy(o,G.P(H.f))):'');
   const X=green&&!S.t&&H.x; $('#fall').hidden=!X; if(X) $('#fall').innerHTML=`<b>${esc(X[0])}</b>${X[1]?`<span>${esc(X[1])}</span>`:''}`;
   plRow(o,tgt?G.P(tgt):flag,!tgt&&E);
-  $('#sug').hidden=!!S.t&&!E&&!S.taco; $('#sug').innerHTML='<p>'+(S.t&&!E?'Escolhe o taco':E?`Conta com <b>${Math.round(E.k[3]*K1)} m</b> para cada lado`:club(plOn()?cond(o,tgt?G.P(tgt):flag).p:tgt?hy(o,G.P(tgt)):flagD))+'</p>'; $('#clr').hidden=!(E?aim||tgt:tgt); $('#clr').textContent=tgt?'Tirar ponto':'Apontar à bandeira';
+  $('#sug').hidden=!!S.t&&!E&&!S.taco; $('#sug').innerHTML='<p>'+(S.t&&!E?'Escolhe o taco':E?`Conta com <b>${Math.round(E.k[3]*K1)} m</b> para cada lado`:club(plOn()?cond(o,tgt?G.P(tgt):flag).p:tgt?hy(o,G.P(tgt)):flagD))+'</p>'; $('#clr').hidden=!(E?aim||tgt:tgt); $('#clr').textContent=tgt?'Tirar ponto':H.b?'Apontar à bandeira':'Apontar ao centro';
   $('#acc').textContent=gErr||(!S.gps?'Medido da saída. Liga o GPS para medir de ti':!pos?'A procurar a tua posição…':far?'Estás longe deste buraco: distâncias da saída':'De onde estás · GPS ± '+Math.round(pos.acc)+' m');
   if(X) $('#fall').style.bottom=Math.round(innerHeight-$('#bot').getBoundingClientRect().top+8)+'px';
   $('#acc').classList.toggle('w',!!gErr||!!(pos&&!far&&pos.acc>12));
@@ -319,7 +323,7 @@ document.querySelectorAll('#lay button').forEach(b=>b.onclick=()=>tog(b.dataset.
 /* modo torneio: sem plays like nem sugestão de taco. O que tinhas ligado volta quando o desligas */
 $('#wnd').onclick=()=>{ wxT=0; wx(); };
 setInterval(()=>{ if(H&&!document.hidden) draw(); },60000); /* a previsão é renovada de 10 em 10 minutos */
-$('#tor').onclick=()=>{ S.t=!S.t; saveS(); if(S.t&&!selU) sel=null; lays(); $('#pl').hidden=!plOn(); frame(); draw(); };
+$('#tor').onclick=()=>{ S.t=!S.t; saveS(); if(S.t&&!selU) sel=null; lays(); $('#pl').hidden=!plOn(); draw(); place(); };
 /* a página nunca faz zoom: dois dedos ou toque duplo não ampliam, e se o iPhone ampliar na mesma volta logo ao tamanho certo */
 ['gesturestart','gesturechange','gestureend','dblclick'].forEach(k=>document.addEventListener(k,e=>e.preventDefault(),{passive:false}));
 ['touchstart','touchmove'].forEach(k=>document.addEventListener(k,e=>{ if(e.touches.length>1&&e.cancelable) e.preventDefault(); },{passive:false}));
