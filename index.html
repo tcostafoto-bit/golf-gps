@@ -195,11 +195,13 @@ function tog(k){
 let box=null, imgs='';
 /* o buraco cabe entre os botões; a imagem ocupa o ecrã todo. Com Green, aproxima ao green */
 function frame(){
-  const G=geom(H), el=$('#map'), w=el.clientWidth||360, h=el.clientHeight||640, tb=$('#top').getBoundingClientRect(), it=tb.bottom+(green?14:26)+($('#pl').hidden?24:0), ib=130, il=green?92:14, ir=78;
+  const G=geom(H), el=$('#map'), w=el.clientWidth||360, h=el.clientHeight||640, tb=$('#top').getBoundingClientRect(), it=tb.bottom+(green?14:26)+($('#pl').hidden?24:0), ib=130, il=86, ir=86; /* margens iguais: o buraco fica ao centro do ecrã */
   place();
   const m0=mePos(), mp=!green&&m0&&llD(m0,H.t)>60&&llD(m0,H.g)<llD(H.t,H.g)?m0:null; /* a partir da 2.ª pancada o mapa mostra só o que falta */
+  /* marcas a mais de 80 m do eixo (de outro buraco) não puxam a moldura */
   let pts=green?[[0,0]].concat((H.o||[]).map(G.P),[H.e,H.f,H.b].filter(Boolean).map(G.P)):[G.P(mp||H.t),[0,0]].concat(H.r.filter(r=>!mp||llD([r[2],r[3]],H.g)<llD(mp,H.g)).map(r=>G.P([r[2],r[3]])),H.a.filter(r=>!mp||llD([r[1],r[2]],H.g)<llD(mp,H.g)).map(a=>G.P([a[1],a[2]])),(H.s||[]).filter(r=>!mp||llD([r[1],r[2]],H.g)<llD(mp,H.g)).map(a=>G.P([a[1],a[2]])));
-  const pd=green?((H.o||[]).length?6:20):16, X=pts.map(p=>p[0]), Y=pts.map(p=>p[1]), a0=Math.min(...X)-pd,a1=Math.max(...X)+pd,b0=Math.min(...Y)-pd,b1=Math.max(...Y)+(green?pd:8);
+  if(!green){ const L=pts.slice(0,2), q=G.P(mp||H.t), D0=hy(q,[0,0])||1; pts=L.concat(pts.slice(2).filter(p=>Math.abs(p[0]*q[1]-p[1]*q[0])/D0<80)); }
+  const pd=green?((H.o||[]).length?6:20):16, X=pts.map(p=>p[0]), Y=pts.map(p=>p[1]), c0=green?(Math.min(...X)+Math.max(...X))/2:(X[0]+X[1])/2, hw=Math.max(...X.map(x=>Math.abs(x-c0)))+pd, a0=c0-hw,a1=c0+hw,b0=Math.min(...Y)-pd,b1=Math.max(...Y)+(green?pd:8);
   const u=Math.max((a1-a0)/(w-il-ir),(b1-b0)/Math.max(200,h-it-ib),.11), x0=(a0+a1)/2-(il+(w-il-ir)/2)*u, y0=(b0+b1)/2-(it+(h-it-ib)/2)*u, W=w*u, HH=h*u;
   box={x0,y0,W,H:HH,u,G,h,w,me:mp}; tiles();
 }
@@ -255,7 +257,7 @@ function draw(){
   let sv=$('#map svg'); const key=H.n+'.'+boxId, vb=[x0,y0,W,HH].map(v=>v.toFixed(2)).join(' ');
   if(!sv||sv.dataset.k!==key){ $('#map').innerHTML=`<svg data-k="${key}" viewBox="${vb}" preserveAspectRatio="none" role="img" aria-label="Mapa do buraco ${H.n}">${imgs}<g class="ov"></g><circle class="tgtH" r="${f(26*u)}" fill="transparent" display="none"/></svg>`; sv=$('#map svg'); bind(sv); }
   if(sv.getAttribute('viewBox')!==vb) sv.setAttribute('viewBox',vb); sv.querySelector('.tgtH').setAttribute('r',f(26*u)); $('#zout').hidden=!zoomed();
-  sv.querySelector('.ov').innerHTML=s+txt(x0+W-6*u,y0+HH-3*u,'Mapa v13 · Imagem: Esri, Maxar, Earthstar Geographics'+(plOn()?' · Vento: Open-Meteo':''),'end',8,'#fff');
+  sv.querySelector('.ov').innerHTML=s+txt(x0+W-6*u,y0+HH-3*u,'Mapa v14 · Imagem: Esri, Maxar, Earthstar Geographics'+(plOn()?' · Vento: Open-Meteo':''),'end',8,'#fff');
   sv.classList.toggle('aim',!!E); const th=sv.querySelector('.tgtH'); if(tgt){ const q=G.P(tgt); th.setAttribute('cx',f(q[0])); th.setAttribute('cy',f(q[1])); th.removeAttribute('display'); } else th.setAttribute('display','none');
   const cell=(l,d,big)=>`<div class="${big?'big':''}"><b>${Math.round(d)}</b><span>${esc(l)}</span></div>`, flagD=hy(o,flag);
   $('#nums').innerHTML=E&&!tgt?cell(E.k[0]+(plOn()?' hoje':' em média'),E.L,1)+cell(ate,hy(E.c,flag))+cell(nome,flagD):tgt?cell(me?'de ti ao ponto':'da saída ao ponto',hy(o,G.P(tgt)),1)+cell(ate,hy(G.P(tgt),flag))+cell(nome,flagD):(H.e?cell('entrada',hy(o,G.P(H.e))):'')+cell(nome,flagD,1)+(H.f?cell('fundo',hy(o,G.P(H.f))):'');
@@ -310,13 +312,13 @@ let gErr='';
 function gpsOff(){ shotAt=null; if(wid!=null) navigator.geolocation.clearWatch(wid); wid=null; pos=null; gErr=''; }
 function gpsOn(){
   if(!navigator.geolocation||wid!=null) return; gErr='';
-  wid=navigator.geolocation.watchPosition(p=>{ if(!S.gps) return; const c=p.coords, first=!pos; if(pos&&c.accuracy>40&&Date.now()-pos.at<15000) return; gErr=''; pos={ll:[c.latitude,c.longitude],acc:c.accuracy||0,at:Date.now()};
+  wid=navigator.geolocation.watchPosition(p=>{ if(!S.gps) return; const c=p.coords, first=!pos; if(pos){ const t=Date.now()-pos.at; if((c.accuracy>40&&t<15000)||(c.accuracy>pos.acc*1.8&&c.accuracy>8&&t<6000)) return; } /* fica com a leitura mais precisa */ gErr=''; pos={ll:[c.latitude,c.longitude],acc:c.accuracy||0,at:Date.now()};
       if(first&&!lock){ const b=D.h.map(h=>({n:h.n,d:segD(pos.ll,h)})).sort((a,b)=>a.d-b.d)[0]; if(b.d<120&&b.n!==H.n){ hole(b.n); return; } } draw(); },
-    e=>{ if(e.code===1){ gpsOff(); S.gps=false; gErr='Sem autorização: permite a localização nas definições do iPhone'; } else gErr='Sem sinal de GPS: a tentar outra vez'; draw(); },{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
+    e=>{ if(e.code===1){ gpsOff(); S.gps=false; gErr='Sem autorização: permite a localização nas definições do iPhone'; } else gErr='Sem sinal de GPS: a tentar outra vez'; draw(); },{enableHighAccuracy:true,maximumAge:0,timeout:20000});
 }
 function start(n){
   ['#top','#map','#lay','#tor','#bot'].forEach(s=>{ $(s).hidden=false; }); $('#start').hidden=true; lock=!!n; let sv=0; try{ sv=+localStorage.getItem('golfgps.n')||0; }catch(e){}
-  hole(n||sv||D.h[0].n); awake(); if(S.gps) gpsOn();
+  hole(n||sv||D.h[0].n); S.gps=true; awake(); gpsOn(); /* a posição é sempre a do GPS */
 }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&H) awake(); });
 addEventListener('resize',()=>{ if(H){ frame(); draw(); } });
